@@ -7,72 +7,71 @@
 
   <title>Prototypes</title>
 
-  <!-- Empty favicon: prevents Chrome's automatic /favicon.ico request (404 noise
-       that previously masked a real raster-pipeline bug during debugging). -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" type="text/css" href="style.css">
 
-  <script src="libraries/dat.gui.min.js"></script>
-  <script src="libraries/p5.min.js"></script>
-  <!-- <script src="libraries/p5.sound.min.js"></script> -->
-
-  <script src="appControls.js"></script>
-  <script src="sketchGlobals.js"></script>
-  <!-- Safari/WebKit SVG-mask group-isolation workaround.
-       Must load AFTER p5 (patches p5.Element.prototype) and BEFORE any
-       script that applies a mask to an SVG element.
-       See docs/Operational/ARTBLOCKS-SPRINT.md → B1 attack plan. -->
-  <script src="safariCompat.js"></script>
+  <script>
+    // Chrome / Edge desktop — primary interactive host for the public generator.
+    window._unsupported = !/Chrome/.test(navigator.userAgent);
+    if (window._unsupported) {
+      document.documentElement.classList.add('unsupported-browser');
+    } else {
+      document.write('<script src="libraries/p5.min.js"><\/script>');
+    }
+  </script>
 </head>
 
 <body>
-  <!-- ArtBlocks Extensions-->
-  <script src="RandomExtended.js"></script>
-  <script src="FeaturesLegacy.js"></script>
-  <script src="Features.js"></script>
-  <!-- ArtBlocks -->
-  <script src="artBlocks/tokenHash.js"></script>
-  <script src="artBlocks/determinacyEra.js"></script>
-  <script src="artBlocks/ABFeaturesScript.js"></script>
-  <script src="artBlocks/RandomLegacy.js"></script>
-  <script src="artBlocks/RandomArtBlocks.js"></script>
-  <script src="artBlocks/RandomTracked.js"></script>
-  <script src="artBlocks/prngFactory.js"></script>
-  <script src="artBlocks/Random.js"></script>
-
-  <script src="OpArray.js"></script>
-  <script src="drawAsSVG.js"></script>
-  <script src="Export.js"></script>
-
-  <script src="ProtoStore.js"></script>
-  <script src="DeBugging.js"></script>
-  <script src="Animation.js"></script>
-  <script src="ProtoUtility.js"></script>
-  <script src="ProtoLayerObjects.js"></script>
-  <script src="Grid.js"></script>
-  <script src="ProtoFilter.js"></script>
-  <script src="neuMark_I.js"></script>
-  <!-- DEV-ONLY: Testing/debug tools — exclude from production builds (see docs/Operational/SUBMISSION-MANIFEST.md) -->
-  <script src="testing/WrapperTestHarness.js"></script>
-  <script src="testing/FeatureBatchAnalyzer.js"></script>
-  <script src="testing/FilterDebugHarness.js"></script>
-  <script src="testing/SafariCardinalDiagnostics.js"></script>
-  <script src="testing/WrapperDebugOverlay.js"></script>
-  <script src="testing/testMess.js"></script>
-  <script src="guiDev.js"></script>
-  <!-- /DEV-ONLY -->
-  <script src="ProtoBatch.js"></script>
-  <!-- DEV-ONLY: ProtoBatch + reveal extensions (exclude from submission bundle) -->
-  <script src="testing/ProtoBatchDev.js"></script>
-  <!-- /DEV-ONLY -->
-  <script src="RevealAnimation.js"></script>
-  <!-- DEV-ONLY -->
-  <script src="RevealAnimationDev.js"></script>
-  <!-- /DEV-ONLY -->
-
-  <script src="ArtworkRotation.js"></script>
-  <script src="safariCardinalBuffers.js"></script>
-  <script src="sketch.js"></script>
+  <div id="unsupported-msg">
+    <p>The Prototypes live generator preview is currently supported in Chrome and Edge on desktop.</p>
+    <p>Please open this page in Chrome or Edge on a desktop computer to explore the system.</p>
+  </div>
+  <script>
+    if (window._unsupported) {
+      document.getElementById('unsupported-msg').style.display = 'flex';
+    } else {
+      document.getElementById('unsupported-msg').remove();
+      var scripts = [
+        'appControls.js',
+        'sketchGlobals.js',
+        'safariCompat.js',
+        'RandomExtended.js',
+        'Features.js',
+        'artBlocks/tokenHash.js',
+        'artBlocks/determinacyEra.js',
+        'artBlocks/ABFeaturesScript.js',
+        'artBlocks/RandomLegacy.js',
+        'artBlocks/RandomArtBlocks.js',
+        'artBlocks/RandomTracked.js',
+        'artBlocks/prngFactory.js',
+        'artBlocks/Random.js',
+        'OpArray.js',
+        'drawAsSVG.js',
+        'Export.js',
+        'ProtoStore.js',
+        'DeBugging.js',
+        'Animation.js',
+        'ProtoUtility.js',
+        'ProtoLayerObjects.js',
+        'Grid.js',
+        'ProtoFilter.js',
+        'neuMark_I.js',
+        'ProtoBatch.js',
+        'RevealAnimation.js',
+        'PublicGenerator.js',
+        'ArtworkRotation.js',
+        'safariCardinalBuffers.js',
+        'sketch.js'
+      ];
+      scripts.forEach(function (s) {
+        document.write('<script src="' + s + '"><\/script>');
+        // Public samples start from a random seed (not the lastHash corpus).
+        if (s === 'appControls.js') {
+          document.write('<script>testingControls.lastHash = false;<\/script>');
+        }
+      });
+    }
+  </script>
 </body>
 
 </html>
