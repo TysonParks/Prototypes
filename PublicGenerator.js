@@ -18,20 +18,41 @@
     return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable
   }
 
+  // Public regen always returns to upright. Without RevealAnimationDev's
+  // rotation-reload hooks, preserving angle across teardown leaves state at
+  // 90/180 while the new piece draws upright — next ←/→ then jumps.
+  function resetOrientationForRegen() {
+    if (typeof resetArtworkRotationToDefault === 'function' && FRAME?.bleed?.elt) {
+      resetArtworkRotationToDefault()
+      return
+    }
+    if (typeof artworkRotationState === 'undefined' || !artworkRotationState) return
+    artworkRotationState.angle = 0
+    artworkRotationState.visualAngle = 0
+    artworkRotationState.scale = typeof artworkRotationScaleFor === 'function'
+      ? artworkRotationScaleFor(0)
+      : 1
+    artworkRotationState.backingScale = 1
+    artworkRotationState.screenLightAngle = 90
+  }
+
+  function buildNewSample() {
+    resetOrientationForRegen()
+    if (typeof protoBatch !== 'undefined' && protoBatch) {
+      protoBatch.buildFromNewSeed()
+    }
+  }
+
   function regenerateArtwork() {
     if (typeof protoBatch === 'undefined' || !protoBatch) return false
     if (window.RevealAnim?.isWebKitClass) return false
     if (window.RevealAnim?.isNavInFlight?.()) return false
     if (typeof isHeavyArtworkWorkActive === 'function' && isHeavyArtworkWorkActive()) return false
 
-    const started = window.RevealAnim?.transitionToHash?.(() => {
-      if (typeof protoBatch !== 'undefined' && protoBatch) {
-        protoBatch.buildFromNewSeed()
-      }
-    })
+    const started = window.RevealAnim?.transitionToHash?.(buildNewSample)
     if (started) return true
 
-    protoBatch.buildFromNewSeed()
+    buildNewSample()
     return true
   }
 
