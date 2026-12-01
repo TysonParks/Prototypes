@@ -843,10 +843,15 @@ class ProtoMill {
 }
 
 // MARK: DRAWING FUNCS
+// Canonical screen-space light: 90° = top / "from above". Bottom = +180°.
+// Independent of artwork rotation (local shadAngle is compensated from this).
+const ARTWORK_CANONICAL_SCREEN_LIGHT_DEG = 90
+
 // FUNC: startAnimationLoop()
 function startAnimationLoop({ userInitiated = false } = {}) {
   if (window.SafariCompat?.capabilities?.lightAnimation === false) return
   if (globalControls.animated) return     // Don't start if already running
+  if (!animationController?.startClockSync) return
   globalControls.animated = true
   animationController.startClockSync({ userInitiated })
   animationController.globalAnimation()
@@ -863,15 +868,39 @@ function stopAnimationLoop() {
   if (typeof onLightAnimationStopped === 'function') onLightAnimationStopped()
 }
 
-function stopAnimationLoopAndResetLight() {
+// Stop light animation (if any) and snap screen-space light to an absolute angle.
+// Idempotent. Resume-via-click chases from this orientation (no jump).
+function stopAnimationLoopAndSetScreenLight(screenAngle = ARTWORK_CANONICAL_SCREEN_LIGHT_DEG) {
+  const angle = ((Number(screenAngle) % 360) + 360) % 360
   if (animationController?.stop) {
-    animationController.stop({ resetLight: true, screenAngle: 90 })
+    animationController.stop({ resetLight: true, screenAngle: angle })
   } else {
+    // Fallback when the controller is unavailable (e.g. mid-teardown).
     globalControls.animated = false
-    globalControls.shadAngle = 90
-    if (typeof noteArtworkScreenLightAngle === 'function') noteArtworkScreenLightAngle(90)
+    if (typeof noteArtworkScreenLightAngle === 'function') noteArtworkScreenLightAngle(angle)
+    const visual = typeof resolveArtworkVisualAngle === 'function'
+      ? resolveArtworkVisualAngle()
+      : 0
+    globalControls.shadAngle = typeof artworkLocalLightAngleFor === 'function'
+      ? artworkLocalLightAngleFor(angle, visual)
+      : angle
+    if (typeof updateArtworkRotationLight === 'function') {
+      updateArtworkRotationLight(visual)
+    }
   }
   if (typeof onLightAnimationStopped === 'function') onLightAnimationStopped()
+}
+
+function stopAnimationLoopAndResetLight() {
+  stopAnimationLoopAndSetScreenLight(ARTWORK_CANONICAL_SCREEN_LIGHT_DEG)
+}
+
+function setCanonicalScreenLightOrientation() {
+  stopAnimationLoopAndSetScreenLight(ARTWORK_CANONICAL_SCREEN_LIGHT_DEG)
+}
+
+function setBottomScreenLightOrientation() {
+  stopAnimationLoopAndSetScreenLight(ARTWORK_CANONICAL_SCREEN_LIGHT_DEG + 180)
 }
 
 // // FUNC: shadeAnimation()

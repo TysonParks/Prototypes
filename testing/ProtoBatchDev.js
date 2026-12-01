@@ -5,11 +5,14 @@ function installProtoBatchDevNav(batch) {
   if (batch._lastHashNavInstalled) return
   batch._lastHashNavInstalled = true
 
+  // Shift+↑/↓ steps lastHash. Plain ↑/↓ are collector light-orientation keys
+  // (ArtworkRotation.js) and must not be captured here.
   window.addEventListener('keydown', (e) => {
     if (!testingControls?.lastHash || typeof lastHash === 'undefined') return
     const t = e.target
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
     if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (!e.shiftKey) return
 
     let delta = 0
     if (e.key === 'ArrowUp') delta = 1

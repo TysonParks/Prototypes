@@ -68,7 +68,7 @@ From [index.html](../../index.html), **omit DEV-ONLY blocks**:
 - `DeBug.enableLogging = false` in DeBugging.js — logging stripped at source in production builds optional.
 - Light animation: tap/touch to start only; no auto-start ([Animation.js](../../Animation.js) `userInitiated` chase).
 - PostParam `Rotation`: read in [ArtworkRotation.js](../../ArtworkRotation.js) `applyPostParamRotation()`; defaults `Up`.
-- **Collector controls (production):** `←`/`→` viewport rotation, `s` PNG save ([Export.js](../../Export.js)), `f`/`Esc` fullscreen ([ArtworkRotation.js](../../ArtworkRotation.js)). No hash stepping — see archived [HashHorizon experiment](HASH-HORIZON.md).
+- **Collector controls (production):** `←`/`→` viewport rotation, `↑`/`↓` absolute screen light (top / bottom; stops light animation), `s` PNG save ([Export.js](../../Export.js)), `f`/`Esc` fullscreen ([ArtworkRotation.js](../../ArtworkRotation.js)). Click/tap toggles light animation from the current orientation. No hash stepping — see archived [HashHorizon experiment](HASH-HORIZON.md).
 
 ---
 

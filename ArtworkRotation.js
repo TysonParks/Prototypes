@@ -104,6 +104,8 @@ function installArtworkRotationControls() {
   artworkRotationState.controlsInstalled = true
   document.addEventListener('keydown', handleChromeCardinalModeKey)
   document.addEventListener('keydown', handleArtworkRotationKey)
+  // Capture on window so plain ↑/↓ are claimed before any bubble-phase handlers.
+  window.addEventListener('keydown', handleArtworkLightOrientationKey, true)
   document.addEventListener('pointerup', handleArtworkLightPointerUp, true)
 }
 
@@ -390,6 +392,33 @@ function scheduleArtworkFullscreenLayoutSync() {
     if (typeof positionRegenBtn === 'function') positionRegenBtn()
   }
   requestAnimationFrame(() => requestAnimationFrame(sync))
+}
+
+function handleArtworkLightOrientationKey(event) {
+  const tag = event.target?.tagName?.toLowerCase()
+  if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  // Claim plain ↑/↓ so the page does not scroll and later handlers (e.g. dev
+  // lastHash nav) cannot steal these collector light keys.
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (isArtworkActionBlocked('light')) return
+
+  if (event.key === 'ArrowUp') {
+    if (typeof setCanonicalScreenLightOrientation === 'function') {
+      setCanonicalScreenLightOrientation()
+    } else if (typeof stopAnimationLoopAndResetLight === 'function') {
+      stopAnimationLoopAndResetLight()
+    }
+    return
+  }
+
+  if (typeof setBottomScreenLightOrientation === 'function') {
+    setBottomScreenLightOrientation()
+  } else if (typeof stopAnimationLoopAndSetScreenLight === 'function') {
+    stopAnimationLoopAndSetScreenLight(270)
+  }
 }
 
 function handleArtworkRotationKey(event) {
