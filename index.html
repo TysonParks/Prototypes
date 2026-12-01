@@ -58,15 +58,16 @@
         'neuMark_I.js',
         'ProtoBatch.js',
         'RevealAnimation.js',
+        // Before RevealAnimationDev so _installDevRegen can wrap onRevealComplete.
+        'PublicGenerator.js',
         // Same Chrome regen + sideways orientation path as local Go Live.
         'RevealAnimationDev.js',
-        'PublicGenerator.js',
         'ArtworkRotation.js',
         'safariCardinalBuffers.js',
         'sketch.js'
       ];
       // Bust GH Pages / browser cache when public host scripts change.
-      var cacheBust = '20261201-light-arrows';
+      var cacheBust = '20261201-hash-bridge2';
       scripts.forEach(function (s) {
         document.write('<script src="' + s + '?v=' + cacheBust + '"><\/script>');
         // Public samples start from a random seed (not the lastHash corpus).
