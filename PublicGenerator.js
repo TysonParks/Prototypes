@@ -12,16 +12,27 @@
   const MSG_TYPE = 'prototypes'
   const MSG_ACTION_REGEN = 'regen'
 
+  // Sideways orientation to re-apply after reveal. Null = upright / reset path.
+  let _preserveOrientation = null
+
   function isEditableTarget(target) {
     if (!target) return false
     const tag = target.tagName
     return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable
   }
 
-  // Public regen always returns to upright. Without RevealAnimationDev's
-  // rotation-reload hooks, preserving angle across teardown leaves state at
-  // 90/180 while the new piece draws upright — next ←/→ then jumps.
-  function resetOrientationForRegen() {
+  function normalizeCardinalAngle(angle) {
+    const n = Number(angle)
+    if (!Number.isFinite(n)) return 0
+    return ((Math.round(n / 90) * 90) % 360 + 360) % 360
+  }
+
+  function isSidewaysAngle(angle) {
+    const n = normalizeCardinalAngle(angle)
+    return n === 90 || n === 270
+  }
+
+  function forceUprightOrientation() {
     if (typeof resetArtworkRotationToDefault === 'function' && FRAME?.bleed?.elt) {
       resetArtworkRotationToDefault()
       return
@@ -36,8 +47,59 @@
     artworkRotationState.screenLightAngle = 90
   }
 
+  // Keep sideways samples sideways across regen. Upside-down (180) returns upright
+  // (same as RevealAnimationDev NEUTRAL_RESET). Reveal build is async, so we must
+  // re-sync transform after the new FRAME exists — preserving angle alone left the
+  // piece visually upright and made the next ←/→ jump.
+  function snapshotOrientationForRegen() {
+    _preserveOrientation = null
+    if (typeof artworkRotationState === 'undefined' || !artworkRotationState) return
+
+    const angle = normalizeCardinalAngle(artworkRotationState.angle ?? 0)
+    if (angle === 180) {
+      forceUprightOrientation()
+      return
+    }
+    if (!isSidewaysAngle(angle)) return
+
+    _preserveOrientation = {
+      angle,
+      screenLightAngle: artworkRotationState.screenLightAngle,
+    }
+  }
+
+  function applyPreservedOrientation() {
+    if (!_preserveOrientation) return
+    if (typeof artworkRotationState === 'undefined' || !artworkRotationState) return
+    if (!FRAME?.bleed?.elt) return
+
+    artworkRotationState.angle = _preserveOrientation.angle
+    if (_preserveOrientation.screenLightAngle != null) {
+      artworkRotationState.screenLightAngle = _preserveOrientation.screenLightAngle
+    }
+    if (typeof syncArtworkRotationToViewport === 'function') {
+      syncArtworkRotationToViewport()
+    }
+  }
+
+  function clearPreservedOrientation() {
+    applyPreservedOrientation()
+    _preserveOrientation = null
+  }
+
+  function installOrientationPreserveHooks() {
+    if (window._publicOrientationHooksInstalled) return
+    const setHooks = window.RevealAnim?.setDevHooks
+    if (typeof setHooks !== 'function') return
+    window._publicOrientationHooksInstalled = true
+    setHooks({
+      beforeRevealLayoutSync: applyPreservedOrientation,
+      onRevealComplete: clearPreservedOrientation,
+    })
+  }
+
   function buildNewSample() {
-    resetOrientationForRegen()
+    snapshotOrientationForRegen()
     if (typeof protoBatch !== 'undefined' && protoBatch) {
       protoBatch.buildFromNewSeed()
     }
@@ -49,10 +111,20 @@
     if (window.RevealAnim?.isNavInFlight?.()) return false
     if (typeof isHeavyArtworkWorkActive === 'function' && isHeavyArtworkWorkActive()) return false
 
+    installOrientationPreserveHooks()
+
     const started = window.RevealAnim?.transitionToHash?.(buildNewSample)
     if (started) return true
 
     buildNewSample()
+    // Fallback path has no reveal hooks — sync on next frames once FRAME exists.
+    if (_preserveOrientation) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          clearPreservedOrientation()
+        })
+      })
+    }
     return true
   }
 
@@ -91,6 +163,7 @@
   }
 
   function boot() {
+    installOrientationPreserveHooks()
     installRegenKeyHandler()
     installParentMessageBridge()
   }
